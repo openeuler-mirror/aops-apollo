@@ -29,7 +29,7 @@ from apollo.cron.download_advisory import DownloadSATask
 from apollo.database.proxy.cve import CveProxy
 
 
-MOCK_CVRF_URL = "https://repo.openeuler.org/security/data/cvrf"
+MOCK_CVRF_URL = "mock-cvrf-repo/security/data/cvrf"
 
 
 class TestDownloadSATask(unittest.TestCase):
@@ -119,7 +119,7 @@ class TestDownloadSATask(unittest.TestCase):
         """exhausting the result-based attempts raises retrying.RetryError"""
         with mock.patch('urllib.request.urlopen',
                         side_effect=urllib.error.URLError("mock urlopen error")):
-            self.assertRaises(retrying.RetryError, DownloadSATask.get_response, "https://mock-url")
+            self.assertRaises(retrying.RetryError, DownloadSATask.get_response, "mock-cvrf-repo/index.txt")
 
     @mock.patch.object(DownloadSATask, "get_response", return_value=b"2021/cvrf-openEuler-SA-2021-1022.xml\r\n\r\n")
     def test_get_advisory_url_list_should_parse_index_and_skip_empty_lines(self, mock_get_response):
