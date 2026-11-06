@@ -37,10 +37,10 @@ SA_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
     </DocumentNotes>
     <ProductTree xmlns="http://www.icasi.org/CVRF/schema/prod/1.1">
         <Branch Type="Product Name" Name="openEuler">
-            <FullProductName ProductID="openEuler-22.03-LTS" CPE="cpe:/a:openEuler:openEuler:22.03-LTS">openEuler-22.03-LTS</FullProductName>
+            <FullProductName ProductID="openEuler-22.03-LTS" CPE="cpe">openEuler-22.03-LTS</FullProductName>
         </Branch>
         <Branch Type="Package Arch" Name="aarch64">
-            <FullProductName ProductID="patchelf-0.16.0-1" CPE="cpe:/a:openEuler:openEuler:22.03-LTS">patchelf-0.16.0-1.oe2203.aarch64.rpm</FullProductName>
+            <FullProductName ProductID="patchelf-rpm" CPE="cpe">mock.rpm</FullProductName>
         </Branch>
     </ProductTree>
     <Vulnerability Ordinal="1" xmlns="http://www.icasi.org/CVRF/schema/vuln/1.1">
@@ -132,9 +132,13 @@ class TestParseAdvisory(unittest.TestCase):
 
     def test_parse_security_advisory_should_return_empty_description_when_note_text_missing(self):
         """A Vulnerability Note without 'text' yields an empty description"""
-        content = SA_TEMPLATE.replace(
-            "<Note Title=\"Vulnerability Description\" Type=\"General\" Ordinal=\"1\" xml:lang=\"en\">mock description.</Note>",
-            "<Note Title=\"Vulnerability Description\" Type=\"General\" Ordinal=\"1\" xml:lang=\"en\"></Note>")
+        note_with_text = (
+            "<Note Title=\"Vulnerability Description\" Type=\"General\""
+            " Ordinal=\"1\" xml:lang=\"en\">mock description.</Note>")
+        note_without_text = (
+            "<Note Title=\"Vulnerability Description\" Type=\"General\""
+            " Ordinal=\"1\" xml:lang=\"en\"></Note>")
+        content = SA_TEMPLATE.replace(note_with_text, note_without_text)
         result = parse_security_advisory(self._write_sa(content))
 
         self.assertEqual(result.cve_pkg_docs[0]["description"], "")
