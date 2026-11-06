@@ -24,7 +24,7 @@ from apollo.function.customize_exception import ParseAdvisoryError
 
 
 SA_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
-<cvrfdoc xmlns="http://www.icasi.org/CVRF/schema/cvrf/1.1">
+<cvrfdoc xmlns="urn:mock-cvrf:cvrf-1.1">
     <DocumentTitle xml:lang="en">mock advisory</DocumentTitle>
     <DocumentTracking>
         <Identification>
@@ -35,7 +35,7 @@ SA_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
         <Note Title="Synopsis" Type="General" Ordinal="1" xml:lang="en">patchelf security update</Note>
         <Note Title="Affected Component" Type="General" Ordinal="2" xml:lang="en">patchelf</Note>
     </DocumentNotes>
-    <ProductTree xmlns="http://www.icasi.org/CVRF/schema/prod/1.1">
+    <ProductTree xmlns="urn:mock-cvrf:prod-1.1">
         <Branch Type="Product Name" Name="openEuler">
             <FullProductName ProductID="openEuler-22.03-LTS" CPE="cpe">openEuler-22.03-LTS</FullProductName>
         </Branch>
@@ -43,7 +43,7 @@ SA_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
             <FullProductName ProductID="patchelf-rpm" CPE="cpe">mock.rpm</FullProductName>
         </Branch>
     </ProductTree>
-    <Vulnerability Ordinal="1" xmlns="http://www.icasi.org/CVRF/schema/vuln/1.1">
+    <Vulnerability Ordinal="1" xmlns="urn:mock-cvrf:vuln-1.1">
         <Notes>
             <Note Title="Vulnerability Description" Type="General" Ordinal="1" xml:lang="en">mock description.</Note>
         </Notes>
