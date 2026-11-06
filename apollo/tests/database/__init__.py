@@ -32,9 +32,6 @@ from apollo.conf import configuration as settings
 from apollo.tests import BaseTestCase
 from apollo.conf.constant import CVE_INDEX, TASK_INDEX
 from apollo.database.table import (
-    User,
-    Host,
-    HostGroup,
     CveHostAssociation,
     CveAffectedPkgs,
     HotpatchRemoveTask,
@@ -63,7 +60,10 @@ class Database:
 
     @staticmethod
     def _create_base_table(engine):
-        tables_objects = [Base.metadata.tables[table.__tablename__] for table in [User, Host, HostGroup]]
+        tables_objects = [
+            Base.metadata.tables[table.__tablename__]
+            for table in [Cve, Repo, Task, CveHostAssociation, CveAffectedPkgs, TaskHostRepoAssociation]
+        ]
         create_tables(Base, engine, tables=tables_objects)
 
     @staticmethod
@@ -124,9 +124,6 @@ class TestDataInit(Database):
         self.sql.connect()
         self._es = ElasticsearchProxy()
 
-        self._add_user()
-        self._add_hostgroup()
-        self._add_host()
         self._add_cve()
         self._add_repo()
         self._add_task()
@@ -137,68 +134,8 @@ class TestDataInit(Database):
         self._add_task_result()
         self._add_cve_pkg_info()
 
-    def _add_user(self):
-        user_data = {"username": "admin", "password": "123456", "email": "1231@163.com"}
-        user = User(**user_data)
-        self.sql.session.add(user)
-        self.sql.session.commit()
 
-    def _add_hostgroup(self):
-        host_group_data = {
-            "host_group_id": 1,
-            "host_group_name": "group1",
-            "description": "des",
-            "username": "admin",
-        }
-        host_group = HostGroup(**host_group_data)
-        self.sql.session.add(host_group)
-        self.sql.session.commit()
 
-    def _add_host(self):
-        host_data_1 = {
-            "host_name": "host1",
-            "host_group_name": "group1",
-            "host_group_id": 1,
-            "user": "admin",
-            "host_id": 1,
-            "host_ip": "127.0.0.1",
-            "management": False,
-            "status": 4,
-            "repo_name": "repo1",
-            "last_scan": 123836100,
-        }
-        host = Host(**host_data_1)
-        self.sql.session.add(host)
-
-        host_data_2 = {
-            "host_name": "host2",
-            "host_group_name": "group1",
-            "host_group_id": 1,
-            "user": "admin",
-            "host_id": 2,
-            "host_ip": "127.0.0.2",
-            "management": False,
-            "status": 3,
-            "repo_name": "repo1",
-            "last_scan": 123836152,
-        }
-        host = Host(**host_data_2)
-        self.sql.session.add(host)
-        host_data_3 = {
-            "host_name": "host3",
-            "host_group_name": "group1",
-            "host_group_id": 1,
-            "user": "admin",
-            "host_id": 3,
-            "host_ip": "127.0.0.2",
-            "management": False,
-            "status": 3,
-            "repo_name": "repo1",
-            "last_scan": 123837152,
-        }
-        host = Host(**host_data_3)
-        self.sql.session.add(host)
-        self.sql.session.commit()
 
     def _add_cve(self):
         cve_data_1 = {
