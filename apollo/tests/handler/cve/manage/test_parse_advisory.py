@@ -25,41 +25,41 @@ from apollo.function.customize_exception import ParseAdvisoryError
 
 SA_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 <cvrfdoc xmlns="http://www.icasi.org/CVRF/schema/cvrf/1.1">
-	<DocumentTitle xml:lang="en">mock advisory</DocumentTitle>
-	<DocumentTracking>
-		<Identification>
-			<ID>openEuler-SA-2023-1001</ID>
-		</Identification>
-	</DocumentTracking>
-	<DocumentNotes>
-		<Note Title="Synopsis" Type="General" Ordinal="1" xml:lang="en">patchelf security update</Note>
-		<Note Title="Affected Component" Type="General" Ordinal="2" xml:lang="en">patchelf</Note>
-	</DocumentNotes>
-	<ProductTree xmlns="http://www.icasi.org/CVRF/schema/prod/1.1">
-		<Branch Type="Product Name" Name="openEuler">
-			<FullProductName ProductID="openEuler-22.03-LTS" CPE="cpe:/a:openEuler:openEuler:22.03-LTS">openEuler-22.03-LTS</FullProductName>
-		</Branch>
-		<Branch Type="Package Arch" Name="aarch64">
-			<FullProductName ProductID="patchelf-0.16.0-1" CPE="cpe:/a:openEuler:openEuler:22.03-LTS">patchelf-0.16.0-1.oe2203.aarch64.rpm</FullProductName>
-		</Branch>
-	</ProductTree>
-	<Vulnerability Ordinal="1" xmlns="http://www.icasi.org/CVRF/schema/vuln/1.1">
-		<Notes>
-			<Note Title="Vulnerability Description" Type="General" Ordinal="1" xml:lang="en">mock description.</Note>
-		</Notes>
-		<ReleaseDate>2023-01-03</ReleaseDate>
-		<CVE>CVE-2022-44940</CVE>
-		<Threats>
-			<Threat Type="Impact">
-				<Description>Critical</Description>
-			</Threat>
-		</Threats>
-		<CVSSScoreSets>
-			<ScoreSet>
-				<BaseScore>9.1</BaseScore>
-			</ScoreSet>
-		</CVSSScoreSets>
-	</Vulnerability>
+    <DocumentTitle xml:lang="en">mock advisory</DocumentTitle>
+    <DocumentTracking>
+        <Identification>
+            <ID>openEuler-SA-2023-1001</ID>
+        </Identification>
+    </DocumentTracking>
+    <DocumentNotes>
+        <Note Title="Synopsis" Type="General" Ordinal="1" xml:lang="en">patchelf security update</Note>
+        <Note Title="Affected Component" Type="General" Ordinal="2" xml:lang="en">patchelf</Note>
+    </DocumentNotes>
+    <ProductTree xmlns="http://www.icasi.org/CVRF/schema/prod/1.1">
+        <Branch Type="Product Name" Name="openEuler">
+            <FullProductName ProductID="openEuler-22.03-LTS" CPE="cpe:/a:openEuler:openEuler:22.03-LTS">openEuler-22.03-LTS</FullProductName>
+        </Branch>
+        <Branch Type="Package Arch" Name="aarch64">
+            <FullProductName ProductID="patchelf-0.16.0-1" CPE="cpe:/a:openEuler:openEuler:22.03-LTS">patchelf-0.16.0-1.oe2203.aarch64.rpm</FullProductName>
+        </Branch>
+    </ProductTree>
+    <Vulnerability Ordinal="1" xmlns="http://www.icasi.org/CVRF/schema/vuln/1.1">
+        <Notes>
+            <Note Title="Vulnerability Description" Type="General" Ordinal="1" xml:lang="en">mock description.</Note>
+        </Notes>
+        <ReleaseDate>2023-01-03</ReleaseDate>
+        <CVE>CVE-2022-44940</CVE>
+        <Threats>
+            <Threat Type="Impact">
+                <Description>Critical</Description>
+            </Threat>
+        </Threats>
+        <CVSSScoreSets>
+            <ScoreSet>
+                <BaseScore>9.1</BaseScore>
+            </ScoreSet>
+        </CVSSScoreSets>
+    </Vulnerability>
 </cvrfdoc>"""
 
 
