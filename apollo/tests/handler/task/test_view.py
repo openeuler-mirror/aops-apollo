@@ -30,16 +30,26 @@ from vulcanus.restful.resp.state import (
     DATABASE_UPDATE_ERROR,
 )
 from vulcanus.exceptions import DatabaseConnectionFailed
+from vulcanus.restful.response import BaseResponse
 
 from apollo.conf.constant import *
 from apollo.database.proxy.task.base import TaskProxy
+from apollo.database.proxy.task.cve_fix import CveFixTaskProxy
 from apollo.handler.task_handler.manager.cve_fix_manager import CveFixManager
-from apollo.handler.task_handler.view import VulGenerateCveTask, VulExecuteTask
+from apollo.handler.task_handler.view import VulGenerateCveFixTask, VulExecuteTask
 from apollo.tests import BaseTestCase
 
 client = BaseTestCase.create_app()
 header = {"Content-Type": "application/json; charset=UTF-8"}
 header_with_token = {"Content-Type": "application/json; charset=UTF-8", "access_token": "81fe"}
+
+
+def fake_verify_token(*args, **kwargs):
+    """放行 token 校验, 并在请求上下文中补齐 g.username"""
+    from flask import g
+
+    g.username = "mock_user"
+    return SUCCEED
 
 
 class VulGenerteCveTaskTestCase(BaseTestCase):
@@ -63,105 +73,91 @@ class VulGenerteCveTaskTestCase(BaseTestCase):
         response = client.post(VUL_TASK_CVE_FIX_GENERATE, json=args, headers=header_with_token).json
         self.assertEqual(response['label'], PARAM_ERROR)
 
-    @mock.patch.object(TaskProxy, '_create_session')
-    @mock.patch.object(VulGenerateCveTask, 'verify_request')
+    @mock.patch.object(BaseResponse, 'verify_token', side_effect=fake_verify_token)
+    @mock.patch.object(CveFixTaskProxy, '_create_session',
+                       side_effect=DatabaseConnectionFailed("mock connect error"))
     def test_handle_should_return_database_connect_error_when_database_is_wrong(
-        self, mock_verify_request, mock_connect
+        self, mock_session, mock_verify_token
     ):
         mock_args = {
             "task_name": "cve fix",
             "description": "fix",
             "accepted": False,
+            "takeover": False,
             "info": [
                 {
                     "cve_id": "CVE-2022-3736",
-                    "host_info": [{"hotpatch": True, "host_id": 4, "host_name": "host1", "host_ip": "127.0.0.1"}],
+                    "host_info": [{"host_id": "4"}],
                 }
             ],
         }
-        mock_verify_request.return_value = mock_args, SUCCEED
-        mock_connect.side_effect = DatabaseConnectionFailed
-        response = client.post(VUL_TASK_CVE_FIX_GENERATE, json={}, headers=header_with_token).json
+        response = client.post(VUL_TASK_CVE_FIX_GENERATE, json=mock_args, headers=header_with_token).json
         self.assertEqual(response['label'], DATABASE_CONNECT_ERROR)
 
-    @mock.patch.object(uuid, 'uuid1')
-    @mock.patch.object(time, 'time')
-    @mock.patch.object(TaskProxy, 'validate_cves')
-    @mock.patch.object(TaskProxy, 'validate_hosts')
-    @mock.patch.object(TaskProxy, 'generate_cve_task')
-    @mock.patch.object(TaskProxy, 'connect')
-    @mock.patch.object(VulGenerateCveTask, 'verify_request')
+    @mock.patch('apollo.handler.task_handler.view.cache')
+    @mock.patch('apollo.handler.task_handler.view.query_user_hosts')
+    @mock.patch.object(CveFixTaskProxy, 'generate_cve_task')
+    @mock.patch.object(CveFixTaskProxy, 'validate_cves')
+    @mock.patch.object(BaseResponse, 'verify_token', side_effect=fake_verify_token)
     def test_handle_should_return_error_when_generate_fail(
-        self,
-        mock_verify_request,
-        mock_connect,
-        mock_generate_task,
-        mock_validate_hosts,
-        mock_validate_cves,
-        mock_time,
-        mock_uuid,
+        self, mock_verify_token, mock_validate_cves, mock_generate_task, mock_query_user_hosts, mock_cache
     ):
+        mock_validate_cves.return_value = True
+        mock_generate_task.return_value = UNKNOWN_ERROR, None
+        mock_query_user_hosts.return_value = [
+            {"host_id": "4", "host_ip": "127.0.0.1", "host_name": "host1"}
+        ]
+        mock_cache.location_cluster = {"cluster_id": "mock_cluster"}
         mock_args = {
             "task_name": "cve fix",
             "description": "fix",
             "accepted": False,
+            "takeover": False,
             "info": [
                 {
                     "cve_id": "CVE-2022-3736",
-                    "host_info": [{"hotpatch": True, "host_id": 4, "host_name": "host1", "host_ip": "127.0.0.1"}],
+                    "host_info": [{"host_id": "4"}],
                 }
             ],
         }
-        mock_verify_request.return_value = mock_args, SUCCEED
-        mock_connect.return_value = True
-        mock_time.return_value = 11
-        mock_uuid.return_value = "aa"
-        mock_validate_hosts.return_value = True
-        mock_validate_cves.return_value = True
-        mock_generate_task.return_value = UNKNOWN_ERROR
-        response = client.post(VUL_TASK_CVE_FIX_GENERATE, json={}, headers=header_with_token).json
-        mock_args.update({"task_id": "aa", "task_type": "cve fix", "create_time": 11})
-        mock_generate_task.assert_called_with(mock_args)
+        response = client.post(VUL_TASK_CVE_FIX_GENERATE, json=mock_args, headers=header_with_token).json
+        expected_params = dict(
+            mock_args,
+            check_items=[],
+            cluster_id="mock_cluster",
+            host_dict={"4": {"host_id": "4", "host_ip": "127.0.0.1", "host_name": "host1"}},
+            username="mock_user",
+        )
+        mock_generate_task.assert_called_once_with(expected_params)
         self.assertEqual(response['label'], UNKNOWN_ERROR)
 
-    @mock.patch.object(uuid, 'uuid1')
-    @mock.patch.object(time, 'time')
-    @mock.patch.object(TaskProxy, 'validate_cves')
-    @mock.patch.object(TaskProxy, 'validate_hosts')
-    @mock.patch.object(TaskProxy, 'generate_cve_task')
-    @mock.patch.object(TaskProxy, '_create_session')
-    @mock.patch.object(VulGenerateCveTask, 'verify_token')
+    @mock.patch('apollo.handler.task_handler.view.cache')
+    @mock.patch('apollo.handler.task_handler.view.query_user_hosts')
+    @mock.patch.object(CveFixTaskProxy, 'generate_cve_task')
+    @mock.patch.object(CveFixTaskProxy, 'validate_cves')
+    @mock.patch.object(BaseResponse, 'verify_token', side_effect=fake_verify_token)
     def test_handle_should_return_task_id_when_generate_succeed(
-        self,
-        mock_verify_request,
-        mock_connect,
-        mock_generate_task,
-        mock_validate_hosts,
-        mock_validate_cves,
-        mock_time,
-        mock_uuid,
+        self, mock_verify_token, mock_validate_cves, mock_generate_task, mock_query_user_hosts, mock_cache
     ):
+        mock_validate_cves.return_value = True
+        mock_generate_task.return_value = SUCCEED, {"task_id": "aa"}
+        mock_query_user_hosts.return_value = [
+            {"host_id": "4", "host_ip": "127.0.0.1", "host_name": "host1"}
+        ]
+        mock_cache.location_cluster = {"cluster_id": "mock_cluster"}
         mock_args = {
             "task_name": "cve fix",
             "description": "fix",
             "accepted": False,
+            "takeover": False,
             "info": [
                 {
                     "cve_id": "CVE-2022-3736",
-                    "host_info": [{"hotpatch": True, "host_id": 4, "host_name": "host1", "host_ip": "127.0.0.1"}],
+                    "host_info": [{"host_id": "4"}],
                 }
             ],
         }
-        mock_verify_request.return_value = SUCCEED
-        mock_connect.return_value = None
-        mock_time.return_value = 11
-        mock_uuid.return_value = "aa"
-        mock_validate_hosts.return_value = True
-        mock_validate_cves.return_value = True
-        mock_generate_task.return_value = SUCCEED
         response = client.post(VUL_TASK_CVE_FIX_GENERATE, json=mock_args, headers=header_with_token).json
-        mock_args.update({"task_id": "aa", "task_type": "cve fix", "create_time": 11})
-        mock_generate_task.assert_called_with(mock_args)
         self.assertEqual(response['label'], SUCCEED)
         self.assertEqual(response.get("data", dict())['task_id'], "aa")
 
@@ -177,70 +173,59 @@ class VulExecuteTaskTestCase(unittest.TestCase):
         response = client.post(VUL_TASK_EXECUTE, json=args, headers=header_with_token).json
         self.assertEqual(response['label'], PARAM_ERROR)
 
-    @mock.patch.object(TaskProxy, '_create_session')
-    @mock.patch.object(VulExecuteTask, 'verify_request')
-    def test_handle_should_return_connect_error_when_database_error(self, mock_verify_request, mock_connect):
-        mock_verify_request.return_value = {}, SUCCEED
-        mock_connect.side_effect = DatabaseConnectionFailed
-        response = client.post(VUL_TASK_EXECUTE, json={}, headers=header_with_token).json
+    @mock.patch.object(BaseResponse, 'verify_token', side_effect=fake_verify_token)
+    @mock.patch.object(TaskProxy, '_create_session',
+                       side_effect=DatabaseConnectionFailed("mock connect error"))
+    def test_handle_should_return_connect_error_when_database_error(self, mock_session, mock_verify_token):
+        response = client.post(VUL_TASK_EXECUTE, json={"task_id": "mock_task"}, headers=header_with_token).json
         self.assertEqual(response['label'], DATABASE_CONNECT_ERROR)
 
-    @mock.patch.object(TaskProxy, 'get_task_type')
-    @mock.patch.object(TaskProxy, 'connect')
-    @mock.patch.object(VulExecuteTask, 'verify_request')
-    def test_handle_should_return_param_error_when_task_type_error(
-        self, mock_verify_request, mock_connect, mock_get_task_type
-    ):
-        fake_task_id = Mock()
-        fake_username = Mock()
-        mock_verify_request.return_value = {"task_id": fake_task_id, "username": fake_username}, SUCCEED
-        mock_connect.return_value = True
-        mock_get_task_type.return_value = Mock()
-        response = client.post(VUL_TASK_EXECUTE, json={}, headers=header_with_token).json
-        self.assertEqual(response['label'], PARAM_ERROR)
-
+    @mock.patch.object(BaseResponse, 'verify_token', side_effect=fake_verify_token)
+    @mock.patch('apollo.handler.task_handler.view.cache')
     @mock.patch.object(TaskProxy, 'check_task_status')
     @mock.patch.object(TaskProxy, 'get_task_type')
-    @mock.patch.object(TaskProxy, 'connect')
-    @mock.patch.object(VulExecuteTask, 'verify_request')
     def test_handle_should_return_repeat_error_when_task_repeat_execute(
-        self, mock_verify_request, mock_connect, mock_get_task_type, mock_check_task_status
+        self, mock_get_task_type, mock_check_task_status, mock_cache, mock_verify_token
     ):
-        fake_task_id = Mock()
-        fake_username = Mock()
-        mock_verify_request.return_value = {"task_id": fake_task_id, "username": fake_username}, SUCCEED
-        mock_connect.return_value = True
         mock_get_task_type.return_value = "cve fix"
         mock_check_task_status.return_value = False
-        response = client.post(VUL_TASK_EXECUTE, json={}, headers=header_with_token).json
+        mock_cache.get_user_clusters.return_value = {"mock_cluster": {}}
+
+        response = client.post(VUL_TASK_EXECUTE, json={"task_id": "mock_task"}, headers=header_with_token).json
         self.assertEqual(response['label'], REPEAT_TASK_EXECUTION)
 
     @mock.patch.object(CveFixManager, 'create_task')
-    def test_handle_cve_fix_should_return_error_when_create_task_fail(self, mock_create_task):
+    @mock.patch('apollo.handler.task_handler.view.CveFixTaskProxy')
+    def test_handle_cve_fix_should_return_error_when_create_task_fail(self, mock_proxy, mock_create_task):
         mock_create_task.return_value = UNKNOWN_ERROR
         args = {"task_id": Mock(), "token": Mock()}
-        res = VulExecuteTask._handle_cve_fix(args, Mock())
+        res = VulExecuteTask._handle_cve_fix(args)
         self.assertEqual(res, UNKNOWN_ERROR)
 
     @mock.patch.object(CveFixManager, 'pre_handle')
     @mock.patch.object(CveFixManager, 'create_task')
-    def test_handle_cve_fix_should_return_update_error_when_pre_handle_fail(self, mock_create_task, mock_pre_handle):
+    @mock.patch('apollo.handler.task_handler.view.CveFixTaskProxy')
+    def test_handle_cve_fix_should_return_update_error_when_pre_handle_fail(
+        self, mock_proxy, mock_create_task, mock_pre_handle
+    ):
         mock_create_task.return_value = SUCCEED
         mock_pre_handle.return_value = False
         args = {"task_id": Mock(), "token": Mock()}
-        res = VulExecuteTask._handle_cve_fix(args, Mock())
+        res = VulExecuteTask._handle_cve_fix(args)
         self.assertEqual(res, DATABASE_UPDATE_ERROR)
 
     @mock.patch.object(CveFixManager, 'execute_task')
     @mock.patch.object(CveFixManager, 'pre_handle')
     @mock.patch.object(CveFixManager, 'create_task')
+    @mock.patch('apollo.handler.task_handler.view.CveFixTaskProxy')
     def test_handle_cve_fix_should_return_succeed_when_all_is_right(
-        self, mock_create_task, mock_pre_handle, mock_execute
+        self, mock_proxy, mock_create_task, mock_pre_handle, mock_execute
     ):
         mock_create_task.return_value = SUCCEED
         mock_pre_handle.return_value = True
+        mock_execute.return_value = SUCCEED
         args = {"task_id": Mock(), "token": Mock()}
-        res = VulExecuteTask._handle_cve_fix(args, Mock())
+        res = VulExecuteTask._handle_cve_fix(args)
         self.assertEqual(res, SUCCEED)
 
 
