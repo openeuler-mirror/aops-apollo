@@ -19,9 +19,18 @@ from unittest import mock
 
 from vulcanus.restful.resp import make_response
 from vulcanus.restful.resp.state import PARAM_ERROR, SUCCEED
+from vulcanus.restful.response import BaseResponse
 from apollo.conf.constant import VUL_TASK_CVE_FIX_GENERATE
-from apollo.handler.task_handler.view import VulGenerateCveTask
+from apollo.handler.task_handler.view import VulGenerateCveFixTask
 from apollo.tests import BaseTestCase
+
+
+def fake_verify_token(*args, **kwargs):
+    """放行 token 校验, 并在请求上下文中补齐 g.username"""
+    from flask import g
+
+    g.username = "mock_user"
+    return SUCCEED
 
 
 class TestGenerateCveTaskView(BaseTestCase):
@@ -31,8 +40,8 @@ class TestGenerateCveTaskView(BaseTestCase):
         super().setUp()
         self.headers = {"access_token": "123456"}
 
-    @mock.patch.object(VulGenerateCveTask, '_handle')
-    @mock.patch.object(VulGenerateCveTask, 'verify_token')
+    @mock.patch.object(VulGenerateCveFixTask, '_handle')
+    @mock.patch.object(BaseResponse, 'verify_token', side_effect=fake_verify_token)
     def test_schema(self, mock_verify_token, mock_handle):
         mock_verify_token.return_value = SUCCEED
         mock_handle.return_value = SUCCEED, {"task_id": 2}
@@ -40,10 +49,11 @@ class TestGenerateCveTaskView(BaseTestCase):
             "task_name": "cve fix",
             "description": "fix",
             "accepted": False,
+            "takeover": False,
             "info": [
                 {
                     "cve_id": "CVE-2022-3736",
-                    "host_info": [{"hotpatch": True, "host_id": 4, "host_name": "host1", "host_ip": "127.0.0.1"}],
+                    "host_info": [{"host_id": "4"}],
                 }
             ],
         }
