@@ -199,7 +199,7 @@ class VulExecuteTaskTestCase(unittest.TestCase):
     def test_handle_cve_fix_should_return_error_when_create_task_fail(self, mock_proxy, mock_create_task):
         mock_create_task.return_value = UNKNOWN_ERROR
         args = {"task_id": Mock(), "token": Mock()}
-        res = VulExecuteTask._handle_cve_fix(args)
+        res = getattr(VulExecuteTask, "_handle_cve_fix")(args)
         self.assertEqual(res, UNKNOWN_ERROR)
 
     @mock.patch.object(CveFixManager, 'pre_handle')
@@ -211,7 +211,7 @@ class VulExecuteTaskTestCase(unittest.TestCase):
         mock_create_task.return_value = SUCCEED
         mock_pre_handle.return_value = False
         args = {"task_id": Mock(), "token": Mock()}
-        res = VulExecuteTask._handle_cve_fix(args)
+        res = getattr(VulExecuteTask, "_handle_cve_fix")(args)
         self.assertEqual(res, DATABASE_UPDATE_ERROR)
 
     @mock.patch.object(CveFixManager, 'execute_task')
@@ -225,7 +225,7 @@ class VulExecuteTaskTestCase(unittest.TestCase):
         mock_pre_handle.return_value = True
         mock_execute.return_value = SUCCEED
         args = {"task_id": Mock(), "token": Mock()}
-        res = VulExecuteTask._handle_cve_fix(args)
+        res = getattr(VulExecuteTask, "_handle_cve_fix")(args)
         self.assertEqual(res, SUCCEED)
 
 
