@@ -29,7 +29,7 @@ class CveRollbackManagerTestCase(BaseTestCase):
 
     def test_pre_handle_should_failed_when_update_task_cve_host_status_is_running(self):
         """
-        test pre handle shoule failed when update task cve host status is running
+        test pre handle should failed when update task cve host status is running
         """
         with mock.patch.object(TaskProxy, 'init_cve_rollback_task') as mock_init_status:
             mock_init_status.return_value = DATABASE_UPDATE_ERROR
