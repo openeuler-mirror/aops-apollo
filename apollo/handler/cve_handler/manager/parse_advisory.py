@@ -43,7 +43,7 @@ def parse_security_advisory(xml_path):
             str: sa number
         }
     Raises:
-        KeyError, ParseXmlError, IsADirectoryError
+        KeyError, ParseAdvisoryError, IsADirectoryError
     """
     try:
         tree = ET.parse(xml_path)
@@ -106,7 +106,7 @@ def parse_cvrf_dict(cvrf_dict):
         }
 
     Raises:
-        ParseXmlError
+        ParseAdvisoryError
     """
     # affected package of this security advisory. joined with ',' if have multiple packages
     cve_document_notes = cvrf_dict["cvrfdoc"].get("DocumentNotes", "")

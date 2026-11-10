@@ -526,7 +526,7 @@ class VulUploadAdvisory(BaseResponse, FileUpload):
             int
 
         Raises:
-            ParseXmlError
+            ParseAdvisoryError
         """
         file_path_list = glob.glob(folder_path + '/*')
 
@@ -650,7 +650,7 @@ class VulUploadUnaffected(BaseResponse, FileUpload):
             int
 
         Raises:
-            ParseXmlError
+            ParseAdvisoryError
         """
         file_path_list = glob.glob(folder_path + '/*')
 

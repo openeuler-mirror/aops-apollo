@@ -39,7 +39,7 @@ def parse_unaffected_cve(xml_path):
         list: list of dict, each dict is a document for es cve description
 
     Raises:
-        KeyError, ParseXmlError, IsADirectoryError
+        KeyError, ParseAdvisoryError, IsADirectoryError
     """
     try:
         tree = ET.parse(xml_path)
@@ -74,7 +74,7 @@ def parse_cvrf_dict(cvrf_dict):
               }]
 
     Raises:
-        ParseXmlError
+        ParseAdvisoryError
     """
     cvrf_note = cvrf_dict["cvrfdoc"].get("DocumentNotes", "")
     if cvrf_note:
