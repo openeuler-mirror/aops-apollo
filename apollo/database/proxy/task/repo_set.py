@@ -286,7 +286,7 @@ class RepoSetProxy(TaskProxy):
 
     def set_repo_status(self, task_id, host_list, status):
         """
-        Everytime a repo setting task will be executed or has been completed,
+        Every time a repo setting task will be executed or has been completed,
         update the related status.
 
         Args:
@@ -332,7 +332,7 @@ class RepoSetProxy(TaskProxy):
                     "cluster_id": "cluster_id"
                 }
         Returns:
-            stattus_code: State of the query
+            status_code: State of the query
             repo(dict): repo info e.g
                 {
                     "repo_id":"",
