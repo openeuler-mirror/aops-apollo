@@ -64,7 +64,7 @@ def check_uniqueness_of_advisory_id(root: ET, advisory_id: str) -> int:
         if adv_id is not None:
             update_adv_id = adv_id.text
         else:
-            print("error: the required paramter of advisory id is missing in the input file.")
+            print("error: the required parameter of advisory id is missing in the input file.")
             sys.exit(1)
 
         if update_adv_id in existed_adv_id:
@@ -286,7 +286,7 @@ def gene_advisory_and_add_in_updateinfo_xml(args) -> None:
 
 def write_to_updateinfo_xml(root: ET, output_updateinfo_xml_path: str) -> None:
     """
-    Convert the ElementTree into a formated string, and write it to the output path.
+    Convert the ElementTree into a formatted string, and write it to the output path.
     """
     raw_text = ET.tostring(root)
     dom = minidom.parseString(raw_text)
