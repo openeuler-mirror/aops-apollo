@@ -534,7 +534,7 @@ class CveProxy(CveMysqlProxy, CveEsProxy):
         filters.update(data.get("filter", {}))
         filters.update(self._sort_and_page_cve_list(data))
         if filters.get("severity"):
-            filters["severity"] = ",".join(["'" + serverity + "'" for serverity in filters["severity"]])
+            filters["severity"] = ",".join(["'" + severity + "'" for severity in filters["severity"]])
         else:
             filters["severity"] = None
 
