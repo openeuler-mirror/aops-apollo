@@ -331,7 +331,7 @@ class VulGetCveTaskHost(BaseResponse):
                     }
                 }
         """
-        # query cve affected source pacakge
+        # query cve affected source package
         cve_pkg_dict = self.proxy._get_cve_source_pkg(cve_id_list)
 
         # get host info
